@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Námořní klub – Jachtařský checklist</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: #f4f3ee;
+  color: #1a1a1a;
+  min-height: 100vh;
+  padding: 1rem;
+}
+
+header {
+  background: #141414;
+  color: #fff;
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+header h1 { font-size: 15px; font-weight: 600; }
+header span { font-size: 12px; color: #888; }
+
+.progress-wrap { margin-bottom: 1.25rem; }
+.progress-meta { display: flex; justify-content: space-between; font-size: 12px; color: #777; margin-bottom: 5px; }
+.progress-track { background: #dddcd6; border-radius: 99px; height: 6px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 99px; background: #1D9E75; transition: width 0.3s; width: 0%; }
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.col {
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.section {
+  background: #fff;
+  border-radius: 12px;
+  border: 0.5px solid rgba(0,0,0,0.09);
+  overflow: hidden;
+}
+
+.sec-header {
+  padding: 9px 13px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.paluba    { background: #E1F5EE; color: #085041; }
+.podpalubi { background: #E6F1FB; color: #0C447C; }
+.navigace  { background: #EEEDFE; color: #3C3489; }
+.posadka   { background: #FAECE7; color: #712B13; }
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 13px;
+  cursor: pointer;
+  border-top: 0.5px solid rgba(0,0,0,0.06);
+}
+.item:hover { background: #f6f5f1; }
+.item.done { opacity: 0.4; }
+.item.done .lbl { text-decoration: line-through; }
+
+.box {
+  width: 17px; height: 17px; min-width: 17px;
+  border-radius: 5px;
+  border: 1.5px solid #ccc;
+  display: flex; align-items: center; justify-content: center;
+  background: #fff;
+  transition: all 0.15s;
+}
+.item.done .box { background: #1D9E75; border-color: #1D9E75; }
+.tick { display: none; width: 10px; height: 10px; }
+.item.done .tick { display: block; }
+
+.lbl { font-size: 13px; color: #1a1a1a; line-height: 1.4; user-select: none; }
+
+.reset-btn {
+  display: block;
+  width: 100%;
+  margin-top: 1rem;
+  padding: 10px;
+  background: transparent;
+  border: 0.5px solid rgba(0,0,0,0.2);
+  border-radius: 10px;
+  font-size: 13px;
+  color: #666;
+  cursor: pointer;
+}
+.reset-btn:hover { background: #eae9e4; }
+
+@media (prefers-color-scheme: dark) {
+  body { background: #1a1a18; color: #e8e7e2; }
+  header { background: #0e0e0e; }
+  .section { background: #242422; border-color: rgba(255,255,255,0.07); }
+  .item:hover { background: #2e2e2b; }
+  .item { border-top-color: rgba(255,255,255,0.06); }
+  .box { background: #2e2e2b; border-color: #555; }
+  .lbl { color: #e8e7e2; }
+  .progress-track { background: #333; }
+  .reset-btn { color: #999; border-color: rgba(255,255,255,0.15); }
+  .reset-btn:hover { background: #2e2e2b; }
+  .paluba    { background: #085041; color: #9FE1CB; }
+  .podpalubi { background: #0C447C; color: #B5D4F4; }
+  .navigace  { background: #3C3489; color: #CECBF6; }
+  .posadka   { background: #712B13; color: #F5C4B3; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Námořní klub &mdash; Příprava lodi na bouři</h1>
+  <span id="hdr-count">0 / 38</span>
+</header>
+
+<div class="progress-wrap">
+  <div class="progress-meta">
+    <span id="prog-label">0 položek hotovo</span>
+    <span id="prog-pct">0 %</span>
+  </div>
+  <div class="progress-track"><div class="progress-fill" id="prog-fill"></div></div>
+</div>
+
+<div class="columns" id="checklist"></div>
+
+<button class="reset-btn" onclick="resetAll()">Resetovat checklist</button>
+
+<script>
+var SECTIONS = [
+  { title: "Paluba", cls: "paluba", items: [
+    "Předměty uložit do podpalubí",
+    "Připravit lana na bouři",
+    "Zajistit spinakrový peň",
+    "Lana nesmí viset přes palubu",
+    "Zkontrolovat odtoky kokpitu",
+    "Vyfouknout a uložit dinghy",
+    "Uzavřít kotevní studánku",
+    "Fixovat nebo složit kočárek",
+    "Fixovat nebo složit bimini",
+    "Zkontrolovat přívěsný motor",
+    "Srolovat a pojistit genu",
+    "Zajistit hlavní plachtu lanem",
+    "Připravit bouřkové plachty",
+    "Připravit preventer a uzly",
+    "Natáhnout safety line (oba boky)",
+    "Zkontrolovat záchranný ostrůvek",
+    "Ovinout státní vlajku",
+    "Připravit kryty hlavní lukny",
+    "Nasadit kryty oken",
+    "Uložit kliky vinšen",
+    "Připravit nůžky na vanty",
+    "Zkontrolovat poziční světla"
+  ]},
+  { title: "Podpalubí", cls: "podpalubi", items: [
+    "Vyčerpat bilge, ověřit čerpadla",
+    "Připravit ruční záložní čerpadlo",
+    "Ověřit dnová čerpadla WC/sprch",
+    "Uzavřít dnové ventily (seacocky)",
+    "Uložit nádobí a zajistit dvířka",
+    "Zajistit věci v kajutách",
+    "Uzavřít lukny a okna v kajutách",
+    "Zajistit těžké předměty v podpalubí",
+    "Zkontrolovat stav baterií",
+    "Ověřit stav paliva pro motor"
+  ]},
+  { title: "Navigace", cls: "navigace", items: [
+    "Ověřit GPS ploter a AIS radar",
+    "Dobít ruční VHF vysílačku",
+    "Zanést pozici do mapy a deníku",
+    "Informovat charter / hlídku",
+    "Zkontrolovat oblast driftu bouře",
+    "Zajistit info pro kormidelníka",
+    "Připravit mlhový roh / sirénu",
+    "Zopakovat signály při nízké viditelnosti"
+  ]},
+  { title: "Posádka", cls: "posadka", items: [
+    "Informovat posádku o situaci",
+    "Rozdat léky proti mořské nemoci",
+    "Připravit oblečení na špatné počasí",
+    "Rozdat harnessy a vesty",
+    "Ukázat kotvící místa pro harnessy",
+    "Zopakovat záchranné prostředky",
+    "Připravit jídlo, čaj a čokoládu",
+    "Domluvit pravidla s posádkou",
+    "Připravit grab bag s mobilem"
+  ]}
+];
+
+var TOTAL = SECTIONS.reduce(function(s, sec){ return s + sec.items.length; }, 0);
+var checked = new Set();
+
+function save() { try { localStorage.setItem('nm_ck', JSON.stringify([...checked])); } catch(e){} }
+function load() { try { var d = localStorage.getItem('nm_ck'); if(d) checked = new Set(JSON.parse(d)); } catch(e){} }
+
+function updateProgress() {
+  var n = checked.size;
+  var pct = Math.round(n / TOTAL * 100);
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-label').textContent = n + ' položek hotovo';
+  document.getElementById('prog-pct').textContent = pct + ' %';
+  document.getElementById('hdr-count').textContent = n + ' / ' + TOTAL;
+}
+
+function toggle(id) {
+  if (checked.has(id)) checked.delete(id); else checked.add(id);
+  var el = document.querySelector('[data-id="' + id + '"]');
+  if (el) el.classList.toggle('done', checked.has(id));
+  updateProgress(); save();
+}
+
+function resetAll() {
+  checked.clear();
+  document.querySelectorAll('.item').forEach(function(el){ el.classList.remove('done'); });
+  updateProgress(); save();
+}
+
+function render() {
+  load();
+  var container = document.getElementById('checklist');
+  var id = 0;
+
+  var col1 = document.createElement('div'); col1.className = 'col';
+  var col2 = document.createElement('div'); col2.className = 'col';
+
+  SECTIONS.forEach(function(sec, si) {
+    var card = document.createElement('div');
+    card.className = 'section';
+
+    var hdr = document.createElement('div');
+    hdr.className = 'sec-header ' + sec.cls;
+    hdr.textContent = sec.title;
+    card.appendChild(hdr);
+
+    sec.items.forEach(function(label) {
+      var row = document.createElement('div');
+      row.className = 'item' + (checked.has(id) ? ' done' : '');
+      row.dataset.id = id;
+      row.innerHTML =
+        '<div class="box">' +
+          '<svg class="tick" viewBox="0 0 10 10" fill="none">' +
+            '<polyline points="1.5,5 4,7.5 8.5,2" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '</svg>' +
+        '</div>' +
+        '<span class="lbl">' + label + '</span>';
+      (function(i) {
+        row.addEventListener('click', function(){ toggle(i); });
+      })(id);
+      card.appendChild(row);
+      id++;
+    });
+
+    (si === 0 ? col1 : col2).appendChild(card);
+  });
+
+  container.appendChild(col1);
+  container.appendChild(col2);
+  updateProgress();
+}
+
+render();
+</script>
+</body>
+</html>
